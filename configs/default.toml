@@ -1,0 +1,53 @@
+[project]
+name = "anima_radar"
+codename = "RADAR"
+wave = 10
+theme = "WARDOG"
+
+[paper]
+title = "uDopplerTag: CNN-Based Drone Recognition via Micro-Doppler"
+arxiv_id = "2601.08042"
+github = "None"
+
+[compute]
+backend = "auto" # auto | mlx | cuda | cpu
+batch_size_mlx = 8
+batch_size_cuda = 32
+batch_size_cpu = 8
+
+[yolo26]
+# Mandatory Wave-10 policy: use YOLO26 for visual prior paths.
+model = "yolo26m.pt"
+finetuned = "yolo26m-uav.pt"
+imgsz = 640
+
+[data.indoor]
+sample_rate_hz = 6000
+window_seconds = 1.54
+overlap_seconds = 0.77
+stft_fft_size = 512
+stft_hop_length = 64
+target_height = 332
+target_width = 59
+
+[data.outdoor]
+sample_rate_hz = 6000
+window_seconds = 2.0
+overlap_seconds = 1.0
+stft_fft_size = 512
+stft_hop_length = 64
+target_height = 400
+target_width = 59
+
+[training]
+epochs = 50
+lr = 0.001
+optimizer = "adam"
+dropout = 0.5
+fc_hidden = 128
+num_classes_indoor = 43
+num_classes_outdoor = 7
+
+[paths]
+dataset_volume = "/Volumes/AIFlowDev/RobotFlowLabs/datasets/"
+papers = "papers/"
