@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/hero.png" alt="project_radar Hero" width="100%">
+</p>
+
 # ANIMA RADAR - Wave 10 WARDOG
 
 Paper: uDopplerTag: CNN-Based Drone Recognition via Cooperative Micro-Doppler Tagging  
