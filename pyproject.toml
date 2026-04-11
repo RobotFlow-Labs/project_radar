@@ -14,11 +14,14 @@ dependencies = [
   "ultralytics>=8.3",
   "pydantic>=2.0",
   "pydantic-settings",
+  "safetensors>=0.4",
+  "onnx>=1.15",
 ]
 
 [project.optional-dependencies]
 mlx = ["mlx>=0.10", "mlx-nn"]
-dev = ["pytest", "ruff", "pre-commit"]
+serve = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
+dev = ["pytest", "ruff", "pre-commit", "onnxruntime"]
 
 [project.scripts]
 anima-radar = "anima_radar.__main__:main"

@@ -1,0 +1,21 @@
+services:
+  radar-serve:
+    build:
+      context: .
+      dockerfile: Dockerfile.serve
+    image: anima-radar-serve:0.2.0
+    container_name: anima-radar-serve
+    ports:
+      - "8034:8000"
+    environment:
+      - RADAR_CHECKPOINT=/models/radar/best.pth
+      - RADAR_CONFIG=/app/configs/default.toml
+    volumes:
+      - /mnt/artifacts-datai/models/project_radar:/models/radar:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
