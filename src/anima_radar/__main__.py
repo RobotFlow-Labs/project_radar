@@ -32,6 +32,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     snr = sub.add_parser("snr-noise")
     snr.add_argument("--snr", type=float, default=7.0)
+
+    sweep = sub.add_parser("snr-sweep")
+    sweep.add_argument("--scenario", default="indoor", choices=["indoor", "outdoor"])
+    sweep.add_argument("--snr", nargs="+", type=float, default=[0.0, 5.0, 7.0, 9.0, 13.0])
+    sweep.add_argument("--classes", type=int, default=None)
     return parser
 
 
@@ -111,6 +116,30 @@ def cmd_snr_noise(args: argparse.Namespace) -> None:
     )
 
 
+def cmd_snr_sweep(args: argparse.Namespace) -> None:
+    from .evaluate import evaluate_predictions
+
+    num_classes = args.classes if args.classes else (43 if args.scenario == "indoor" else 7)
+    rng = np.random.default_rng(123)
+    y_true = rng.integers(0, num_classes, size=512)
+    base_logits = rng.normal(size=(512, num_classes)).astype(np.float32)
+
+    rows = []
+    for snr_db in args.snr:
+        noisy = add_awgn_at_snr(base_logits, snr_db, rng=rng)
+        y_pred = noisy.argmax(axis=1)
+        m = evaluate_predictions(y_true, y_pred, num_classes)
+        rows.append({
+            "snr_db": snr_db,
+            "accuracy": m.accuracy,
+            "precision_macro": m.precision_macro,
+            "recall_macro": m.recall_macro,
+            "f1_macro": m.f1_macro,
+            "fpr_macro": m.false_positive_rate_macro,
+        })
+    print(json.dumps({"scenario": args.scenario, "metrics": rows}, indent=2))
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -124,6 +153,8 @@ def main() -> None:
             cmd_parity(args)
         elif args.command == "snr-noise":
             cmd_snr_noise(args)
+        elif args.command == "snr-sweep":
+            cmd_snr_sweep(args)
         else:  # pragma: no cover
             raise RuntimeError(f"Unknown command: {args.command}")
     except BackendSelectionError as exc:

@@ -1,0 +1,109 @@
+apiVersion: anima.robotflow.dev/v1
+kind: Module
+metadata:
+  name: project_radar
+  codename: RADAR
+  wave: 10
+  theme: WARDOG
+  tier: T4
+  defense_score: 34
+
+paper:
+  title: "uDopplerTag: CNN-Based Drone Recognition via Cooperative Micro-Doppler Tagging"
+  arxiv: "2601.08042"
+  doi: "10.48550/arXiv.2601.08042"
+  verification_state: VERIFIED-WITH-RISKS
+
+spec:
+  language: python
+  python: ">=3.10"
+  backends:
+    - cuda
+    - mlx
+    - cpu
+  default_backend: auto
+
+  inputs:
+    - name: iq_complex
+      type: complex64[N]
+      description: "Raw radar I/Q samples (one recording per inference)"
+    - name: scenario
+      type: enum[indoor,outdoor]
+
+  outputs:
+    - name: class_label
+      type: string
+    - name: confidence
+      type: float32
+    - name: logits
+      type: float32[N,C]
+
+  model:
+    architecture: "3x Conv2D(32,64,128) + MaxPool2d + Dropout(0.5) + FC(128) + Softmax"
+    loss: cross_entropy
+    optimizer: adam
+    lr: 0.001
+    batch_size: 32
+    epochs: 50
+
+  data:
+    indoor:
+      sample_rate_hz: 6000
+      window_seconds: 1.54
+      num_classes: 43
+    outdoor:
+      sample_rate_hz: 6000
+      window_seconds: 2.0
+      num_classes: 7
+
+services:
+  infer:
+    image: anima-radar-serve:0.2.0
+    dockerfile: Dockerfile.serve
+    compose: docker-compose.serve.yml
+    port: 8034
+    health: /health
+    endpoints:
+      - path: /health
+        method: GET
+      - path: /predict
+        method: POST
+
+ros2:
+  node: anima_radar_node
+  subscriptions:
+    - topic: /radar/iq
+      type: std_msgs/Float32MultiArray
+    - topic: /radar/scenario
+      type: std_msgs/String
+  publications:
+    - topic: /radar/class
+      type: std_msgs/String
+    - topic: /radar/score
+      type: std_msgs/Float32
+    - topic: /radar/status
+      type: std_msgs/String
+
+artifacts:
+  checkpoints: /mnt/artifacts-datai/checkpoints/project_radar
+  models: /mnt/artifacts-datai/models/project_radar
+  logs: /mnt/artifacts-datai/logs/project_radar
+  exports: /mnt/artifacts-datai/exports/project_radar
+  huggingface: ilessio-aiflowlab/project_radar
+
+integrations:
+  yolo26:
+    required: true
+    role: "visual prior for anti-UAV fusion"
+  anima_ros2_bridge:
+    required: true
+  anima_ros2_gazebo:
+    required: false
+
+status:
+  phase: "phase-1-bootstrap"
+  mvp_readiness_pct: 55
+  notes:
+    - "Core architecture + dual-backend scaffold + serve + export complete"
+    - "Training deferred: NIGHTHAWK mega dataset generation is running on the GPU server"
+    - "Paper-native radar data remains unavailable; adaptation path uses internal surrogate data"
