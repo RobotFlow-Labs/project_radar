@@ -44,8 +44,6 @@ def build_model(spec: ModelSpec, backend: str = "auto") -> ModelBundle:
         mlx_model.eval()
         return ModelBundle(backend="mlx", model=mlx_model)
 
-    import torch
-
     torch_model = UDopplerTagCNNTorch(
         TorchConfig(
             input_height=spec.input_height,

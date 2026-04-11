@@ -86,9 +86,21 @@ def _cosine_with_warmup(step: int, total_steps: int, base_lr: float, min_lr: flo
     return min_lr + (base_lr - min_lr) * cosine
 
 
-def _make_loader(x: np.ndarray, y: np.ndarray, batch_size: int, shuffle: bool) -> DataLoader:
+def _make_loader(
+    x: np.ndarray,
+    y: np.ndarray,
+    batch_size: int,
+    shuffle: bool,
+    generator: torch.Generator | None = None,
+) -> DataLoader:
     ds = TensorDataset(torch.from_numpy(x.astype(np.float32)), torch.from_numpy(y.astype(np.int64)))
-    return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, drop_last=False)
+    return DataLoader(
+        ds,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        drop_last=False,
+        generator=generator if shuffle else None,
+    )
 
 
 def _evaluate(model: nn.Module, loader: DataLoader, device: torch.device, criterion: nn.Module) -> tuple[float, float]:
@@ -145,7 +157,10 @@ def train_model(
         )
     ).to(device)
 
-    train_loader = _make_loader(x_train, y_train, cfg.batch_size, shuffle=True)
+    loader_gen = torch.Generator().manual_seed(cfg.seed)
+    train_loader = _make_loader(
+        x_train, y_train, cfg.batch_size, shuffle=True, generator=loader_gen
+    )
     val_loader = _make_loader(x_val, y_val, cfg.batch_size, shuffle=False)
 
     criterion = nn.CrossEntropyLoss()

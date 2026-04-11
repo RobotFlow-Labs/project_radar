@@ -10,8 +10,6 @@ requires-python = ">=3.10"
 dependencies = [
   "numpy>=1.26",
   "torch>=2.0",
-  "torchvision",
-  "ultralytics>=8.3",
   "pydantic>=2.0",
   "pydantic-settings",
   "safetensors>=0.4",
@@ -20,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 mlx = ["mlx>=0.10", "mlx-nn"]
+yolo = ["ultralytics>=8.3", "torchvision"]
 serve = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
 dev = ["pytest", "ruff", "pre-commit", "onnxruntime"]
 

@@ -32,6 +32,8 @@ CHECKPOINT_ENV = "RADAR_CHECKPOINT"
 SPEC_ENV = "RADAR_SPEC_JSON"
 CONFIG_ENV = "RADAR_CONFIG"
 
+MAX_IQ_SAMPLES = 2_000_000  # ~330s at 6kHz; prevents unbounded /predict payloads
+
 
 @dataclass
 class InferenceEngine:
@@ -155,6 +157,11 @@ def create_app() -> "Any":
     def predict(req: PredictRequest) -> dict[str, Any]:
         if len(req.iq_real) != len(req.iq_imag):
             raise HTTPException(status_code=400, detail="iq_real and iq_imag length mismatch")
+        if len(req.iq_real) > MAX_IQ_SAMPLES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"iq length {len(req.iq_real)} exceeds MAX_IQ_SAMPLES={MAX_IQ_SAMPLES}",
+            )
         iq = np.asarray(req.iq_real, dtype=np.float32) + 1j * np.asarray(
             req.iq_imag, dtype=np.float32
         )
