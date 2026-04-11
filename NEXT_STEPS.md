@@ -87,11 +87,31 @@ Missing (expected staging paths):
   - Fixed lazy-import bug so CLI can run without MLX installed
 
 ## 6. Immediate Next Actions
-1. Install optional MLX deps on Apple runtime (`pip install .[mlx]`) and run `parity-check`.
-2. Coordinate missing dataset mounts (UAVDT/DroneVehicle/SeaDronesSee/mega_uav).
-3. Start Phase-2 internal-data reproduction protocol.
-4. Capture first indoor/outdoor confusion matrices on internal radar-equivalent data.
-5. Escalate CTO proceed/kill gate with current evidence and risk notes.
+1. Wait for NIGHTHAWK HiRes mega dataset (`DONE.flag`) before starting any training.
+2. Install optional MLX deps on Apple runtime (`pip install .[mlx]`) and run `parity-check`.
+3. Coordinate missing dataset mounts (UAVDT/DroneVehicle/SeaDronesSee/mega_uav).
+4. Wire a real I/Q dataset into the new `dataset.py` loader (manifest format ready).
+5. First training run (L4 GPU, cosine schedule) once NIGHTHAWK completes.
+6. Export pth -> safetensors -> ONNX -> TRT fp16 -> TRT fp32; push to HuggingFace.
+
+## 6b. 2026-04-11 Session Deliverables
+- Phase-1 solution is now **build-complete and training-deferred** (GPUs reserved for NIGHTHAWK mega dataset).
+- 25 tests pass, ruff clean, 5 scoped commits + 1 review-fix commit + 1 hero commit.
+- New modules:
+  - `src/anima_radar/dataset.py` — JSONL manifest loader, deterministic hash split, window builder
+  - `src/anima_radar/trainer.py` — production training loop (cosine+warmup, early stop, best-k, JSON history)
+  - `src/anima_radar/export.py` — torch/safetensors/ONNX export with parity verification
+  - `src/anima_radar/serve.py` — FastAPI `/health` + `/predict` with InferenceEngine and IQ size cap
+  - `src/anima_radar/ros2_node.py` — import-safe ROS2 wrapper with pure-Python helpers
+- New infra:
+  - `Dockerfile.serve` + `docker-compose.serve.yml` (port 8034, mounts artifacts-datai)
+  - `anima_module.yaml` — full Module manifest (paper, backends, ROS2 topics, artifacts, integrations)
+  - `assets/hero.html` + `assets/hero.png` — cyberpunk hero, 1280x640, RobotFlow palette
+- Code-review pass (see commit 7067f05) applied 3 fixes:
+  - trainer DataLoader generator seeding
+  - `/predict` payload cap (MAX_IQ_SAMPLES=2M)
+  - ultralytics moved to `[yolo]` extra to cut serving image size
+- MVP readiness: **~75%** (everything is ready for training, training itself pending GPUs).
 
 ## 7. Session Log
 | Date | Agent | What happened | Next |
@@ -99,3 +119,4 @@ Missing (expected staging paths):
 | 2026-04-10 | ANIMA Research Agent | Initial scaffold created | Read paper, verify reproducibility |
 | 2026-04-10 | RADAR Codex Agent | Full paper verification + PRD suite + phase-1 code bootstrap complete; red flags documented | Validate locally, run parity/smoke tests, map datasets, escalate CTO gate |
 | 2026-04-10 | RADAR Codex Agent | Fixed CLI lazy-import + backend error handling; validated tests and CPU runtime in Python 3.12 (`8 passed`) | Install MLX extras and run parity on Apple runtime; begin phase-2 reproduction |
+| 2026-04-11 | RADAR Opus 4.6 | Full production solution: dataset loader, trainer, export, FastAPI serve, Dockerfile.serve, ROS2 node, anima_module.yaml, hero page. 5 scoped commits + 1 review-fix + 1 hero = 7 commits. 25 tests pass, ruff clean | Wait for NIGHTHAWK completion, then start first training run on a free L4 |
